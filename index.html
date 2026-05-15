@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SYSTEM CRITICAL WARNING</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body, html {
+            background-color: #000;
+            color: #00ff00;
+            font-family: 'Courier New', Courier, monospace;
+            height: 100vh;
+            overflow: hidden;
+        }
+        canvas {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 1;
+            opacity: 0.3;
+            transition: opacity 1s ease;
+        }
+        .interface {
+            position: relative;
+            z-index: 10;
+            height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+        .console-log {
+            font-size: 14px;
+            line-height: 1.6;
+            max-height: 75vh;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        .secret-trigger {
+            cursor: default;
+            user-select: none;
+        }
+        .terminal-input-zone {
+            display: none;
+            background: rgba(0, 20, 0, 0.8);
+            border: 1px solid #00ff00;
+            padding: 20px;
+            box-shadow: 0 0 20px #00ff00;
+            max-width: 500px;
+            width: 100%;
+            margin: auto;
+            text-align: center;
+        }
+        h2 { font-size: 18px; margin-bottom: 15px; letter-spacing: 2px; }
+        input {
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid #00ff00;
+            color: #00ff00;
+            font-family: inherit;
+            font-size: 18px;
+            padding: 5px;
+            width: 80%;
+            text-align: center;
+            outline: none;
+            text-transform: uppercase;
+        }
+        .error-msg { color: #ff0000; margin-top: 10px; display: none; font-weight: bold; }
+        .lock-msg { color: #ff0000; font-size: 20px; font-weight: bold; display: none; letter-spacing: 2px; animation: blink 1s infinite; }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* Финальный экран */
+        .final-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000;
+            z-index: 100;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1.5s ease;
+        }
+        .final-screen.active { opacity: 1; pointer-events: auto; }
+        .heart-matrix {
+            font-size: 2.5rem;
+            text-align: center;
+            text-shadow: 0 0 20px #ff0055;
+            color: #ff0055;
+            animation: glitch 1s infinite;
+        }
+        @keyframes glitch {
+            0% { transform: skew(0deg); }
+            20% { transform: skew(-3deg); color: #00ffff; }
+            40% { transform: skew(3deg); color: #ff0055; }
+            60% { transform: skew(-1deg); }
+            100% { transform: skew(0deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Скрытые аудиоплееры -->
+    <audio id="bgMusic" src="track.mp3" preload="auto"></audio>
+    <audio id="hackerMusic" src="hacker.mp3" preload="auto" loop></audio>
+
+    <canvas id="matrixCanvas"></canvas>
+
+    <div class="interface" id="mainInterface">
+        <div class="console-log" id="logBox"></div>
+        
+        <div class="terminal-input-zone" id="inputZone">
+            <div id="inputContent">
+                <h2>ENTER DECRYPTION KEY:</h2>
+                <input type="text" id="passkey" autocomplete="off" placeholder="Кликни сюда и введи код" autofocus>
+                <div class="error-msg" id="errorBlock">ACCESS DENIED. RETRY.</div>
+            </div>
+            <div class="lock-msg" id="lockBlock">SYSTEM LOCKED.<br>TOO MANY ATTEMPTS.</div>
+        </div>
+    </div>
+
+    <div class="final-screen" id="finalScreen">
+        <div class="heart-matrix">
+            <p> СИСТЕМА ВЗЛОМАНА </p>
+            <p style="font-size: 5rem; margin: 20px 0;">❤️ ПОЛИНА ❤️</p>
+            <p style="font-size: 1.2rem; color: #fff;">Ты — единственный баг и главная фича в моем коде.</p>
+        </div>
+    </div>
+
+    <script>
+        const CORRECT_ANSWER = "6.05.15:58"; 
+        let attemptCount = 0; // Счетчик неверных попыток
+
+        const audioTrack = document.getElementById('bgMusic');
+        const audioHacker = document.getElementById('hackerMusic');
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            audioHacker.play().catch(e => console.log("Ждем клика"));
+        }
+        document.body.addEventListener('click', initAudio, { once: true });
+
+        function playHackerSound() {
+            if (!audioCtx) return;
+            try {
+                const bufferSize = audioCtx.sampleRate * 0.02; 
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) { data[i] = Math.random() * 2 - 1; }
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.value = 600; 
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime); 
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.015);
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+                noise.start();
+            } catch(e) {}
+        }
+
+        const logs = [
+            "Initializing cybernetic override...",
+            "Connecting to remote node proxy [ID: 774-PLN]...",
+            "Establishing secure SSH tunnel... DONE",
+            "Target device identified: User_Polina",
+            "Dumping cloud storage directories...",
+            "Scanning local memory sectors... 24%",
+            "Scanning local memory sectors... 58%",
+            "Scanning local memory sectors... 100%",
+            "LOG: Core firewall detected. Attempting bypass...",
+            "Injecting payload package into mainframe... SUCCESS",
+            "WARNING: Emotional data overflow detected in heart_rate.sys",
+            "Reason: Total system crash caused by love.exe",
+            "Extracting archived logs...",
+            "Found: 10000+ shared moments, warm smiles, and inside jokes.",
+            "Compiling final decryption segment...",
+            "CRITICAL: System locked. Manual key input required."
+        ];
+
+        let logIndex = 0;
+        const logBox = document.getElementById('logBox');
+
+        function printLog() {
+            if (logIndex < logs.length) {
+                const p = document.createElement('p');
+                p.textContent = `[SYS_LOG] ${logs[logIndex]}`;
+                
+                // Делаем первую строчку секретной кнопкой сброса
+                if (logIndex === 0) {
+                    p.classList.add('secret-trigger');
+                    p.addEventListener('click', resetLock);
+                }
+                
+                logBox.appendChild(p);
+                logIndex++;
+                playHackerSound();
+                setTimeout(printLog, 750);
+            } else {
+                audioHacker.pause();
+                audioHacker.currentTime = 0;
+                document.getElementById('inputZone').style.display = 'block';
+                document.getElementById('passkey').focus();
+            }
+        }
+
+        setTimeout(printLog, 500);
+
+        // Функция секретной разблокировки (для вас)
+        function resetLock() {
+            attemptCount = 0;
+            document.getElementById('lockBlock').style.display = 'none';
+            document.getElementById('inputContent').style.display = 'block';
+            document.getElementById('passkey').value = '';
+            setTimeout(() => { document.getElementById('passkey').focus(); }, 100);
+        }
+
+        document.getElementById('passkey').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                const val = this.value.trim().toUpperCase();
+                if (val === CORRECT_ANSWER.toUpperCase()) {
+                    triggerBoom();
+                } else {
+                    attemptCount++;
+                    playErrorBeep(); 
+                    
+                    if (attemptCount >= 5) {
+                        // Блокировка после 5 ошибок
+                        document.getElementById('inputContent').style.display = 'none';
+                        document.getElementById('lockBlock').style.display = 'block';
+                    } else {
+                        // Обычная ошибка
+                        const err = document.getElementById('errorBlock');
+                        err.style.display = 'block';
+                        this.value = '';
+                        setTimeout(() => { err.style.display = 'none'; }, 2000);
+                    }
+                }
+            }
+        });
+
+        function playErrorBeep() {
+            if (!audioCtx) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(110, audioCtx.currentTime); 
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.3);
+            } catch(e) {}
+        }
+
+        function triggerBoom() {
+            document.getElementById('mainInterface').style.display = 'none';
+            const canvas = document.getElementById('matrixCanvas');
+            canvas.style.opacity = '1';
+            audioTrack.play().catch(error => {
+                audioTrack.muted = false;
+                audioTrack.play();
+            });
+            setTimeout(() => { document.getElementById('finalScreen').classList.add('active'); }, 2000);
+        }
+
+        const canvas = document.getElementById('matrixCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const katakana = "ПОЛИНАLOVE10101010❤️SYSTEMERRORCRITICAL";
+        const alphabet = katakana.split("");
+        const fontSize = 16;
+        const columns = canvas.width / fontSize;
+        const rainDrops = Array(Math.floor(columns)).fill(1);
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#0F0';
+            ctx.font = fontSize + 'px monospace';
+            for (let i = 0; i < rainDrops.length; i++) {
+                const text = alphabet[Math.floor(Math.random() * alphabet.length)];
+                ctx.fillText(text, i * fontSize, rainDrops[i] * fontSize);
+                if (rainDrops[i] * fontSize > canvas.height && Math.random() > 0.975) { rainDrops[i] = 0; }
+                rainDrops[i]++;
+            }
+        }
+        setInterval(drawMatrix, 30);
+    </script>
+</body>
+</html>
